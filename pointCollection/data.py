@@ -360,12 +360,14 @@ class data(object):
                         else:
                             ds=h5_f[group][field]
                         # read the data:
+                        # netCDF writers often store these as 1-element arrays,
+                        # which numpy >= 2.5 will not convert with float()
                         if 'scale_factor' in ds.attrs:
-                            scale_factor = float(ds.attrs['scale_factor'])
+                            scale_factor = float(np.ravel(ds.attrs['scale_factor'])[0])
                         else:
                             scale_factor=1
                         if 'add_offset' in ds.attrs:
-                            add_offset = float(ds.attrs['add_offset'])
+                            add_offset = float(np.ravel(ds.attrs['add_offset'])[0])
                         else:
                             add_offset=0
                         if self.columns==0 or self.columns is None or (ds.ndim==1):
@@ -405,6 +407,9 @@ class data(object):
                         continue
                     coords_attr = ds.attrs.get('coordinates', None)
                     if coords_attr is not None:
+                        if isinstance(coords_attr, np.ndarray):
+                            # e.g. CryoSat-2 netCDF: a 1-element array of strings
+                            coords_attr = coords_attr.ravel()[0] if coords_attr.size else ''
                         if isinstance(coords_attr, bytes):
                             coords_attr = coords_attr.decode('utf-8')
                         for name in coords_attr.split():
