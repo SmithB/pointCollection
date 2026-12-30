@@ -158,6 +158,21 @@ def test_to_h5_attrs_written_to_group(tmp_path):
         assert 'source' not in f['/data/x'].attrs
 
 
+def test_to_h5_shuffle(tmp_path):
+    import h5py
+    D = pc.data(fields={'x': np.arange(5.0), 'n': np.arange(5)})
+    for name, kwargs, expected in [('default.h5', {}, ('gzip', True)),
+                                   ('no_shuffle.h5', {'shuffle': False}, ('gzip', False)),
+                                   ('no_compression.h5', {'compression': None}, (None, False))]:
+        outfile = str(tmp_path / name)
+        D.to_h5(outfile, group='/data', **kwargs)
+        with h5py.File(outfile, 'r') as f:
+            for field in D.fields:
+                ds = f['/data/' + field]
+                assert (ds.compression, ds.shuffle) == expected
+                np.testing.assert_array_equal(ds[()], getattr(D, field))
+
+
 def test_ATL06_init_and_to_h5(tmp_path):
     # ATL06.data.__init__ used to skip pc.data.__init__, leaving self.attrs
     # and self.EPSG unset and crashing to_h5(). Guard against regressions.
