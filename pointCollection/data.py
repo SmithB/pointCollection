@@ -874,6 +874,7 @@ class data(object):
               group='/', extensible=True,
               dimension_fields = None,
               compression='gzip',
+              shuffle=True,
               chunks=True,
               meta_dict = None, DEBUG = False):
         """
@@ -905,6 +906,13 @@ class data(object):
             Group into which the data are written. The default is '/'.
         extensible : bool, optional
             If true, datasets are created as extensivble. The default is True.
+        compression : str, optional
+            Compression filter for the datasets (h5py's 'compression' keyword).
+            The default is 'gzip'.
+        shuffle : bool, optional
+            If true (and compression is not None), apply the hdf5 shuffle filter
+            before compressing; it usually makes the data compress better.  The
+            default is True.
         meta_dict : dict optional
             Dictionary containing attributes of output datasets. The default is None.
         DEBUG : bool, optional
@@ -969,6 +977,7 @@ class data(object):
                         print(e)
                     out_field_name = group + '/' + out_field
                 kwargs = dict( compression=compression,
+                              shuffle=bool(shuffle and compression is not None),
                               maxshape=tuple(maxshape))
                 if meta_dict is not None and 'precision' in meta_dict[out_field] and meta_dict[out_field]['precision'] is not None:
                     kwargs['scaleoffset']=int(meta_dict[out_field]['precision'])
